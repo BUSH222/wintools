@@ -20,6 +20,12 @@ $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if (-not (Test-Path $csc)) { throw "csc.exe (.NET Framework 4.x) not found at $csc" }
 New-Item -ItemType Directory -Path $BinDir -Force | Out-Null
 
+# stop running helpers first: the old exe files are locked and csc cannot overwrite them
+foreach ($n in @('mdnsresponder', 'snaphotkey')) {
+    Get-Process $n -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+}
+Start-Sleep -Milliseconds 400
+
 function Build-Exe([string]$src, [string]$out, [string[]]$refs) {
     $a = @('/nologo', '/target:winexe', '/optimize+', ('/out:' + $out), ('/win32manifest:' + $manifest))
     if ($refs) { $a += $refs }
@@ -40,10 +46,6 @@ Set-ItemProperty -Path $run -Name 'MdnsResponder' -Value ('"' + (Join-Path $BinD
 Set-ItemProperty -Path $run -Name 'SnapHotkey' -Value ('"' + (Join-Path $BinDir 'snaphotkey.exe') + '"')
 
 # --- (re)start them now
-foreach ($n in @('mdnsresponder', 'snaphotkey')) {
-    Get-Process $n -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-}
-Start-Sleep -Milliseconds 500
 Start-Process -FilePath (Join-Path $BinDir 'mdnsresponder.exe') -ArgumentList ('"' + $MdnsName + '"')
 Start-Process -FilePath (Join-Path $BinDir 'snaphotkey.exe')
 Start-Sleep -Milliseconds 800

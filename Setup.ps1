@@ -38,10 +38,13 @@ if (-not $isAdmin) {
     if ($SkipHelpers) { $argList += '-SkipHelpers' }
     if ($SkipWallpaper) { $argList += '-SkipWallpaper' }
     $p = Start-Process -FilePath 'powershell.exe' -Verb RunAs -PassThru -Wait -ArgumentList $argList
+    Write-Host ("elevated setup finished, exit code {0}; log: {1}" -f $p.ExitCode, (Join-Path $env:TEMP 'wintools-setup.log'))
     exit $p.ExitCode
-}
+    }
 
 $steps = Join-Path $PSScriptRoot 'steps'
+$logPath = Join-Path $env:TEMP 'wintools-setup.log'
+try { Start-Transcript -Path $logPath -Force | Out-Null } catch { }
 if (-not $SkipSsh) {
     Write-Host '=== [1/3] OpenSSH server (sshd) ==='
     & (Join-Path $steps 'Install-Sshd.ps1') -SshUser $SshUser -SftpStartDir $SftpStartDir -OpenSshVersion $OpenSshVersion
@@ -55,6 +58,7 @@ if (-not $SkipWallpaper) {
     & (Join-Path $steps 'Set-BlackWallpaper.ps1')
 }
 
+try { Stop-Transcript | Out-Null } catch { }
 Write-Host ''
 Write-Host 'wintools setup complete.'
 if (-not $SkipSsh) {
