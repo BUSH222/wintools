@@ -37,10 +37,13 @@ if (-not $isAdmin) {
     if ($SkipSsh) { $argList += '-SkipSsh' }
     if ($SkipHelpers) { $argList += '-SkipHelpers' }
     if ($SkipWallpaper) { $argList += '-SkipWallpaper' }
-    $p = Start-Process -FilePath 'powershell.exe' -Verb RunAs -PassThru -Wait -ArgumentList $argList
+    $p = Start-Process -FilePath 'powershell.exe' -Verb RunAs -PassThru -ArgumentList $argList
+    # wait on the elevated process handle only: Start-Process -Wait also waits for its
+    # long-running helper children (mdnsresponder, snaphotkey) and would never return
+    $p.WaitForExit()
     Write-Host ("elevated setup finished, exit code {0}; log: {1}" -f $p.ExitCode, (Join-Path $env:TEMP 'wintools-setup.log'))
     exit $p.ExitCode
-    }
+}
 
 $steps = Join-Path $PSScriptRoot 'steps'
 $logPath = Join-Path $env:TEMP 'wintools-setup.log'
